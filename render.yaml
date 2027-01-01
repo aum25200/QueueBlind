@@ -1,7 +1,9 @@
+
 services:
   - type: web
     name: queueblind-api
     runtime: docker
+    plan: free
     dockerfilePath: ./Backend/Dockerfile
     dockerContext: .
     healthCheckPath: /health/ready
