@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/.angular/
+**/dist/
+**/__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+*.user
+*.suo
+*.pt
+*.onnx
+*.mp4
+.vs/
+TestResults/

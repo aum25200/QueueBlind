@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: queueblind
+      POSTGRES_USER: queueblind
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdev}
+    ports: ["5432:5432"]
+    volumes: ["queueblind-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U queueblind -d queueblind"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  api:
+    build: { context: ., dockerfile: Backend/Dockerfile }
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__QueueDb: Host=db;Port=5432;Database=queueblind;Username=queueblind;Password=${POSTGRES_PASSWORD:-localdev}
+      Jwt__Key: ${JWT_KEY:-development-only-queueblind-key-change-before-deploy}
+      Cors__Origins__0: ${FRONTEND_ORIGIN:-http://localhost:4200}
+    ports: ["5000:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+  frontend:
+    build:
+      context: .
+      dockerfile: Frontend/Dockerfile
+      args:
+        API_URL: ${API_URL:-http://localhost:5000}
+    ports: ["4200:80"]
+    depends_on: [api]
+  vision:
+    profiles: [vision]
+    build: { context: ., dockerfile: ComputerVision/Dockerfile }
+    environment:
+      QUEUEBLIND_API: http://api:8080
+      QUEUEBLIND_DEVICE_ID: ${QUEUEBLIND_DEVICE_ID:-}
+      QUEUEBLIND_DEVICE_KEY: ${QUEUEBLIND_DEVICE_KEY:-}
+    depends_on: [api]
+volumes:
+  queueblind-data:
